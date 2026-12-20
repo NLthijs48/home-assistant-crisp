@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, TypedDict
-from zoneinfo import ZoneInfo
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -57,7 +56,6 @@ class CrispUpcomingOrderData(TypedDict):
 
 
 DEFAULT_UPDATE_INTERVAL = timedelta(minutes=15)
-TRACK_TRACE_TIMEZONE = ZoneInfo("Europe/Amsterdam")
 
 
 def _interval_for_expected(delivery_expected: datetime | None) -> timedelta:
@@ -233,12 +231,12 @@ class CrispDataUpdateCoordinator(DataUpdateCoordinator[CrispData]):
 
     @staticmethod
     def _parse_arrival(raw: str | None) -> datetime | None:
-        """Parse a Dutch local time string like '2026-11-16 16:37:30'."""
+        """Parse a track & trace arrival time, assuming UTC if no offset is given."""
         if not raw:
             return None
         parsed = dt_util.parse_datetime(raw)
         if parsed is None:
             return None
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=TRACK_TRACE_TIMEZONE)
+            parsed = parsed.replace(tzinfo=UTC)
         return dt_util.as_local(parsed)
